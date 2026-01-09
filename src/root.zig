@@ -5,11 +5,11 @@ pub const xzb = @import("xzb");
 pub const Color = u32;
 pub const Coord = i16;
 pub const ErrorCode = xzb.ErrorCode;
-// pub const EventCode = xzb.EventCode;
+pub const EventCode = xzb.EventCode;
 pub const EventMask = xzb.EventMask;
 pub const Id = xzb.id_t;
 pub const Length = u16;
-pub const Timestamp = xzb.xcb.xcb_timestamp_t; // xzb.timestamp_t
+pub const Timestamp = xzb.timestamp_t;
 pub const Value = u32;
 
 const copy = xzb.xcb.XCB_COPY_FROM_PARENT;
@@ -374,66 +374,6 @@ pub const Event = union(EventCode) {
     }
 };
 
-pub const EventCode = enum(u8) {
-    /// Error from server.
-    @"error" = 0,
-    /// Reply to client request.
-    reply = 1,
-    /// Event sent when keyboard button is pressed.
-    key_press = 2,
-    /// Event sent when keyboard button is released.
-    key_release = 3,
-    /// Event sent when pointer button is pressed.
-    button_press = 4,
-    /// Event sent when pointer button is released.
-    button_release = 5,
-    /// Event sent when pointer moves.
-    motion_notify = 6,
-    /// Event sent when pointer enters window.
-    enter_notify = 7,
-    /// Event sent when pointer leaves window.
-    leave_notify = 8,
-    /// Event sent when input focus enters window.
-    focus_in = 9,
-    /// Event sent when input focus leaves window.
-    focus_out = 10,
-    /// Event sent when keymap has changed upon focus.
-    keymap_notify = 11,
-    /// Event sent when window contents have been invalidated.
-    expose = 12,
-    /// Event sent when graphics context regions have been invalidated.
-    graphics_exposure = 13,
-    /// Event sent when graphics context regions could have been invalidated.
-    no_exposure = 14,
-    /// Event sent when window visibility has changed.
-    visibility_notify = 15,
-    /// Event sent when window has been created.
-    create_notify = 16,
-    /// Event sent when window has been destroyed.
-    destroy_notify = 17,
-    /// Event sent when window is unmapped.
-    unmap_notify = 18,
-    /// Event sent when window is mapped.
-    map_notify = 19,
-    /// Event sent on request to unmap window without override-redirect.
-    map_request = 20,
-    reparent_notify = 21,
-    configure_notify = 22,
-    configure_request = 23,
-    gravity_notify = 24,
-    resize_request = 25,
-    circulate_notify = 26,
-    circulate_request = 27,
-    property_notify = 28,
-    selection_clear = 29,
-    selection_request = 30,
-    selection_notify = 31,
-    colormap_notify = 32,
-    client_message = 33,
-    mapping_notify = 34,
-    ge_generic = 35,
-};
-
 pub const Flag = enum(Value) {
     disabled = 0,
     enabled = 1,
@@ -516,7 +456,6 @@ pub const GraphicContext = struct {
             if (@hasField(T, field.name)) {
                 if (comptime std.mem.eql(u8, field.name, "function")) {
                     buffer[i] = @intFromEnum(fields.function);
-                    // buffer[i] = @bitCast(fields....);
                 } else {
                     buffer[i] = @field(fields, field.name);
                 }

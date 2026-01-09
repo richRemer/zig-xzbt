@@ -6,7 +6,7 @@
     .dependencies = .{
         .xzb = .{
             .url = "https://github.com/richRemer/zig-xzb/archive/refs/heads/master.tar.gz",
-            .hash = "xzb-0.0.0-AcpAyEY5AAD2I0nBFiEJ1SDY8lJ2ph6BRsAOzef8S67x",
+            .hash = "xzb-0.0.2-AcpAyNU-AAApFjaNejKc0S65Y6oI8CEkg3saY6gs71Bw",
         },
     },
     .paths = .{
