@@ -1,0 +1,19 @@
+.{
+    .name = .xzbt,
+    .version = "0.0.0",
+    .fingerprint = 0xd60a06e955464204,
+    .minimum_zig_version = "0.15.2",
+    .dependencies = .{
+        .xzb = .{
+            .url = "https://github.com/richRemer/zig-xzb/archive/refs/heads/master.tar.gz",
+            .hash = "xzb-0.0.0-AcpAyEY5AAD2I0nBFiEJ1SDY8lJ2ph6BRsAOzef8S67x",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "LICENSE",
+        "README.md",
+    },
+}
