@@ -3,12 +3,13 @@ const Allocator = std.mem.Allocator;
 
 pub const xzb = @import("xzb");
 pub const Color = u32;
-pub const Coord = i16;
+pub const Coord = u16;
 pub const ErrorCode = xzb.ErrorCode;
 pub const EventCode = xzb.EventCode;
 pub const EventMask = xzb.EventMask;
 pub const Id = xzb.id_t;
-pub const Length = u16;
+pub const Offset = i16;
+pub const Size = u16;
 pub const Timestamp = xzb.timestamp_t;
 pub const Value = u32;
 
@@ -78,8 +79,8 @@ pub const Drawable = struct {
     pub fn imageText8(
         this: Drawable,
         gc: GraphicContext,
-        x: Coord,
-        y: Coord,
+        x: Offset,
+        y: Offset,
         string: []const u8,
     ) void {
         _ = xzb.image_text_8(this.conn.ptr, this.id, gc.id, x, y, string);
@@ -155,11 +156,11 @@ pub const Event = union(EventCode) {
         seq: u16,
         parent: Id,
         window: Id,
-        x: Coord,
-        y: Coord,
-        width: Length,
-        height: Length,
-        border: u16,
+        x: Offset,
+        y: Offset,
+        width: Size,
+        height: Size,
+        border: Size,
         override_redirect: Flag,
         padding: [9]u8 = [_]u8{0} ** 9,
     };
@@ -178,10 +179,10 @@ pub const Event = union(EventCode) {
         detail: u8 = 0,
         seq: u16,
         window: Id,
-        event_x: u16, // TODO: verify event is correct; API calls it simply "x"
-        event_y: u16, // TODO: but relative to Window, which seems to be event
-        width: Length,
-        height: Length,
+        event_x: Coord, // TODO: verify event is correct; API calls it simply "x"
+        event_y: Coord, // TODO: but relative to Window, which seems to be event
+        width: Size,
+        height: Size,
         count: u16,
         padding: [14]u8 = [_]u8{0} ** 14,
     };
@@ -200,10 +201,10 @@ pub const Event = union(EventCode) {
         data: u8,
         seq: u16,
         drawable: Id,
-        event_x: u16, // TODO: verify event is correct; API calls it simply "x"
-        event_y: u16, // TODO: but relative to Window, which seems to be event
-        width: Length,
-        height: Length,
+        event_x: Coord, // TODO: verify event is correct; API calls it simply "x"
+        event_y: Coord, // TODO: but relative to Window, which seems to be event
+        width: Size,
+        height: Size,
         minor_opcode: u16,
         count: u16,
         major_opcode: u8,
@@ -225,10 +226,10 @@ pub const Event = union(EventCode) {
         root: Id,
         event: Id,
         child: Id = none,
-        root_x: Coord,
-        root_y: Coord,
-        event_x: Coord,
-        event_y: Coord,
+        root_x: Offset,
+        root_y: Offset,
+        event_x: Offset,
+        event_y: Offset,
         state: KeyButtonState,
         same_screen: Flag,
         padding: u8 = 0,
@@ -269,10 +270,10 @@ pub const Event = union(EventCode) {
         root: Id,
         event: Id,
         child: Id = none,
-        root_x: Coord,
-        root_y: Coord,
-        event_x: Coord,
-        event_y: Coord,
+        root_x: Offset,
+        root_y: Offset,
+        event_x: Offset,
+        event_y: Offset,
         state: KeyButtonState,
         same_screen: Flag, // TODO: verify order; same_screen appears here in
         mode: GrabMode, // TODO: other structs, but reversed in this one
@@ -528,10 +529,10 @@ pub const KeyButtonState = packed struct(u16) {
 };
 
 pub const Rectangle = extern struct {
-    x: Coord,
-    y: Coord,
-    width: Length,
-    height: Length,
+    x: Offset,
+    y: Offset,
+    width: Size,
+    height: Size,
 };
 
 pub const Reply = extern struct {
@@ -597,11 +598,11 @@ pub const Window = struct {
     pub const Options = struct {
         depth: u8 = copy,
         parent: Id,
-        x: Coord = 100,
-        y: Coord = 100,
-        width: Length = 100,
-        height: Length = 100,
-        border: u16 = 0,
+        x: Offset = 100,
+        y: Offset = 100,
+        width: Size = 100,
+        height: Size = 100,
+        border: Size = 0,
         class: u16 = copy,
         visual: Id = copy,
         values: Values,
