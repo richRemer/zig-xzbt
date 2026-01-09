@@ -6,7 +6,6 @@ pub fn main() void {
     defer x.close();
 
     if (x.getScreen(x.default_screen)) |screen| {
-        var quit: bool = false;
         var values: [4]xzbt.Value = undefined;
         const buffer = slice(xzbt.Value, @ptrCast(&values), values.len);
 
@@ -40,9 +39,9 @@ pub fn main() void {
         window.map();
         x.flush();
 
-        while (!quit) {
-            // TODO: make this properly loopable
+        loop: while (true) {
             const event = xzbt.Event.wait(x).?;
+            defer event.free();
 
             switch (event) {
                 .expose => {
@@ -50,12 +49,10 @@ pub fn main() void {
                     x.flush();
                 },
                 .key_press => |e| {
-                    if (e.detail == 9) quit = true; // ESCAPE key
+                    if (e.detail == 9) break :loop; // ESCAPE key
                 },
                 else => {},
             }
-
-            defer event.free();
         }
     }
 }
