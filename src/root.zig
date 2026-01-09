@@ -75,6 +75,16 @@ pub const Drawable = struct {
     conn: Connection,
     id: Id,
 
+    pub fn imageText8(
+        this: Drawable,
+        gc: GraphicContext,
+        x: Coord,
+        y: Coord,
+        string: []const u8,
+    ) void {
+        _ = xzb.image_text_8(this.conn.ptr, this.id, gc.id, x, y, string);
+    }
+
     pub fn polyFillRectangle(
         this: Drawable,
         gc: GraphicContext,
@@ -379,6 +389,24 @@ pub const Flag = enum(Value) {
     enabled = 1,
 };
 
+pub const Font = struct {
+    conn: Connection,
+    id: Id,
+
+    pub fn open(conn: Connection, name: []const u8) Font {
+        const id = conn.generateId();
+
+        _ = xzb.open_font(conn.ptr, id, name);
+
+        return .{ .conn = conn, .id = id };
+    }
+
+    pub fn close(this: Font) void {
+        // TODO: .closeWait variant to handle cookie
+        _ = xzb.close_font(this.conn.ptr, this.id);
+    }
+};
+
 pub const GrabMode = enum(u8) {
     normal = 0,
     grab = 1,
@@ -464,7 +492,7 @@ pub const GraphicContext = struct {
             }
         }
 
-        return .{ .mask = 0, .list = @ptrCast(buffer.ptr) };
+        return .{ .mask = @bitCast(mask), .list = @ptrCast(buffer.ptr) };
     }
 };
 

@@ -1,17 +1,17 @@
 const std = @import("std");
 const xzbt = @import("xzbt");
 
-var rect: xzbt.Rectangle = .{ .x = 20, .y = 20, .width = 60, .height = 60 };
-const rects = slice(xzbt.Rectangle, @ptrCast(&rect), 1);
-
 pub fn main() void {
     const x = xzbt.Connection.open(null);
     defer x.close();
 
     if (x.getScreen(x.default_screen)) |screen| {
         var quit: bool = false;
-        var values: [3]xzbt.Value = undefined;
+        var values: [4]xzbt.Value = undefined;
         const buffer = slice(xzbt.Value, @ptrCast(&values), values.len);
+
+        const font = xzbt.Font.open(x, "*nimbus sans*reg*r-norm*8859-1");
+        defer font.close();
 
         const window = xzbt.Window.create(x, .{
             .parent = screen.ptr.root,
@@ -31,6 +31,7 @@ pub fn main() void {
             .values = xzbt.GraphicContext.fillValues(buffer, .{
                 .background = screen.ptr.white_pixel,
                 .foreground = screen.ptr.black_pixel,
+                .font = font.id,
                 .graphics_exposures = 0,
             }),
         });
@@ -40,13 +41,12 @@ pub fn main() void {
         x.flush();
 
         while (!quit) {
-            std.debug.print("waiting for event\n", .{});
             // TODO: make this properly loopable
             const event = xzbt.Event.wait(x).?;
 
             switch (event) {
                 .expose => {
-                    window.drawable().polyFillRectangle(gc, rects);
+                    window.drawable().imageText8(gc, 5, 50, "zigga what?");
                     x.flush();
                 },
                 .key_press => |e| {
