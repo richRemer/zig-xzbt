@@ -31,7 +31,6 @@ pub fn main() void {
                 .background = screen.ptr.white_pixel,
                 .foreground = screen.ptr.black_pixel,
                 .font = font.id,
-                .graphics_exposures = 0,
             }),
         });
         defer gc.destroy();

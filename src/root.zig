@@ -464,7 +464,7 @@ pub const GraphicContext = struct {
             if (@hasField(T, "tile_stipple_origin_y")) mask.tile_stipple_origin_y = true;
             if (@hasField(T, "font")) mask.font = true;
             if (@hasField(T, "subwindow_mode")) mask.subwindow_mode = true;
-            if (@hasField(T, "graphics_exposure")) mask.graphics_exposure = true;
+            if (@hasField(T, "graphics_exposures")) mask.graphics_exposures = true;
             if (@hasField(T, "clip_origin_x")) mask.clip_origin_x = true;
             if (@hasField(T, "clip_origin_y")) mask.clip_origin_y = true;
             if (@hasField(T, "clip_mask")) mask.clip_mask = true;
@@ -485,6 +485,8 @@ pub const GraphicContext = struct {
             if (@hasField(T, field.name)) {
                 if (comptime std.mem.eql(u8, field.name, "function")) {
                     buffer[i] = @intFromEnum(fields.function);
+                } else if (comptime std.mem.eql(u8, field.name, "graphics_exposures")) {
+                    buffer[i] = @intFromBool(fields.graphics_exposures);
                 } else {
                     buffer[i] = @field(fields, field.name);
                 }
