@@ -598,8 +598,8 @@ pub const Window = struct {
     pub const Options = struct {
         depth: u8 = copy,
         parent: Id,
-        x: Offset = 100,
-        y: Offset = 100,
+        x: Offset = 0,
+        y: Offset = 0,
         width: Size = 100,
         height: Size = 100,
         border: Size = 0,
@@ -643,6 +643,11 @@ pub const Window = struct {
     pub fn map(this: Window) void {
         // TODO: .mapWait variant to handle cookie
         _ = xzb.map_window(this.conn.ptr, this.id);
+    }
+
+    pub fn unmap(this: Window) void {
+        // TODO: .unmapWait variabt to handle cookie
+        _ = xzb.unmap_window(this.conn.ptr, this.id);
     }
 
     pub fn fillValues(buffer: []Value, fields: anytype) Values {
