@@ -1,5 +1,8 @@
 const std = @import("std");
 const xzbt = @import("xzbt");
+const xatom = xzbt.xatom;
+const wm_name = xatom.property.wm_name;
+const string = xatom.type.string;
 
 pub fn main() void {
     const x = xzbt.Connection.open(null);
@@ -35,6 +38,7 @@ pub fn main() void {
         });
         defer gc.destroy();
 
+        window.changeProperty(.replace, wm_name, string, u8, "hello?");
         window.map();
         x.flush();
 

@@ -2,6 +2,8 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 
 pub const xzb = @import("xzb");
+pub const xatom = xzb.xatom;
+pub const Atom = xzb.atom_t;
 pub const Color = u32;
 pub const Coord = u16;
 pub const ErrorCode = xzb.ErrorCode;
@@ -9,6 +11,7 @@ pub const EventCode = xzb.EventCode;
 pub const EventMask = xzb.EventMask;
 pub const Id = xzb.id_t;
 pub const Offset = i16;
+pub const PropMode = xzb.PropMode;
 pub const Size = u16;
 pub const Timestamp = xzb.timestamp_t;
 pub const Value = u32;
@@ -48,6 +51,10 @@ pub const Connection = struct {
 
     pub fn generateId(this: Connection) Id {
         return xzb.generate_id(this.ptr);
+    }
+
+    pub fn getDefaultScreen(this: Connection) ?Screen {
+        return this.getScreen(this.default_screen);
     }
 
     pub fn getScreen(this: Connection, n: u8) ?Screen {
@@ -637,6 +644,26 @@ pub const Window = struct {
         _ = xzb.destroy_window(this.conn.ptr, this.id);
     }
 
+    pub fn changeProperty(
+        this: Window,
+        mode: PropMode,
+        property: Atom,
+        @"type": Atom,
+        T: type,
+        data: []const T,
+    ) void {
+        // TODO: .changePropertyWait variant to handle cookie
+        _ = xzb.change_property(
+            this.conn.ptr,
+            mode,
+            this.id,
+            property,
+            @"type",
+            T,
+            data,
+        );
+    }
+
     pub fn drawable(this: Window) Drawable {
         // TODO: maybe add graphic context as param to bind this as well
         return .{ .conn = this.conn, .id = this.id };
@@ -648,7 +675,7 @@ pub const Window = struct {
     }
 
     pub fn unmap(this: Window) void {
-        // TODO: .unmapWait variabt to handle cookie
+        // TODO: .unmapWait variant to handle cookie
         _ = xzb.unmap_window(this.conn.ptr, this.id);
     }
 

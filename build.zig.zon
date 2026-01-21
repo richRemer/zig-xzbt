@@ -5,8 +5,8 @@
     .minimum_zig_version = "0.15.2",
     .dependencies = .{
         .xzb = .{
-            .url = "https://github.com/richRemer/zig-xzb/archive/refs/heads/testing.tar.gz",
-            .hash = "xzb-0.0.0-AcpAyBBCAABBQ9X6pV8_cxnfDdMqG2ur8zQixSbnPO1-",
+            .url = "https://github.com/richRemer/zig-xzb/archive/refs/heads/master.tar.gz",
+            .hash = "xzb-0.0.0-AcpAyGdPAACrPYZFUOBUD5H7iJkes-rxqGDdQxod2gyf",
         },
     },
     .paths = .{
