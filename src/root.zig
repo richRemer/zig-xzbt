@@ -4,6 +4,7 @@ const Allocator = std.mem.Allocator;
 pub const xzb = @import("xzb");
 pub const xatom = xzb.xatom;
 pub const Atom = xzb.atom_t;
+pub const Button = xzb.button_t;
 pub const Color = u32;
 pub const Cookie = c_uint;
 pub const Coord = u16;
@@ -109,20 +110,19 @@ pub const Connection = struct {
 pub const Drawable = struct {
     conn: Connection,
     id: Id,
+    gc: GraphicContext,
 
     pub fn imageText8(
         this: Drawable,
-        gc: GraphicContext,
         x: Offset,
         y: Offset,
         string: []const u8,
     ) void {
-        _ = xzb.image_text_8(this.conn.ptr, this.id, gc.id, x, y, string);
+        _ = xzb.image_text_8(this.conn.ptr, this.id, this.gc.id, x, y, string);
     }
 
     pub fn polyFillRectangle(
         this: Drawable,
-        gc: GraphicContext,
         rects: []const Rectangle,
     ) void {
         var slice: []const xzb.rectangle_t = undefined;
@@ -130,7 +130,7 @@ pub const Drawable = struct {
         slice.ptr = @ptrCast(rects.ptr);
         slice.len = rects.len;
 
-        _ = xzb.poly_fill_rectangle(this.conn.ptr, this.id, gc.id, slice);
+        _ = xzb.poly_fill_rectangle(this.conn.ptr, this.id, this.gc.id, slice);
     }
 };
 
@@ -602,7 +602,6 @@ pub const Flag = enum(Value) {
 };
 
 pub const Font = struct {
-    conn: Connection,
     id: Id,
 
     pub fn open(conn: Connection, name: []const u8) Font {
@@ -610,12 +609,12 @@ pub const Font = struct {
 
         _ = xzb.open_font(conn.ptr, id, name);
 
-        return .{ .conn = conn, .id = id };
+        return .{ .id = id };
     }
 
-    pub fn close(this: Font) void {
+    pub fn close(this: Font, conn: Connection) void {
         // TODO: .closeWait variant to handle cookie
-        _ = xzb.close_font(this.conn.ptr, this.id);
+        _ = xzb.close_font(conn.ptr, this.id);
     }
 };
 
@@ -627,7 +626,6 @@ pub const GrabMode = enum(u8) {
 };
 
 pub const GraphicContext = struct {
-    conn: Connection,
     id: Id,
 
     pub const Options = struct {
@@ -646,12 +644,12 @@ pub const GraphicContext = struct {
             options.values.list,
         );
 
-        return .{ .conn = conn, .id = id };
+        return .{ .id = id };
     }
 
-    pub fn destroy(this: GraphicContext) void {
+    pub fn destroy(this: GraphicContext, conn: Connection) void {
         // TODO: .destroyWait variant to handle cookie
-        _ = xzb.free_gc(this.conn.ptr, this.id);
+        _ = xzb.free_gc(conn.ptr, this.id);
     }
 
     pub fn fillValues(buffer: []Value, fields: anytype) Values {
@@ -821,7 +819,6 @@ pub const Visible = enum(u8) {
 };
 
 pub const Window = struct {
-    conn: Connection,
     id: Id,
 
     pub const Options = struct {
@@ -856,16 +853,17 @@ pub const Window = struct {
             options.values.list,
         );
 
-        return .{ .conn = conn, .id = id };
+        return .{ .id = id };
     }
 
-    pub fn destroy(this: Window) void {
+    pub fn destroy(this: Window, conn: Connection) void {
         // TODO: .destroyWait variant to handle cookie
-        _ = xzb.destroy_window(this.conn.ptr, this.id);
+        _ = xzb.destroy_window(conn.ptr, this.id);
     }
 
     pub fn changeProperty(
         this: Window,
+        conn: Connection,
         mode: PropMode,
         property: Atom,
         @"type": Atom,
@@ -874,7 +872,7 @@ pub const Window = struct {
     ) void {
         // TODO: .changePropertyWait variant to handle cookie
         _ = xzb.change_property(
-            this.conn.ptr,
+            conn.ptr,
             mode,
             this.id,
             property,
@@ -884,19 +882,22 @@ pub const Window = struct {
         );
     }
 
-    pub fn drawable(this: Window) Drawable {
-        // TODO: maybe add graphic context as param to bind this as well
-        return .{ .conn = this.conn, .id = this.id };
+    pub fn drawable(
+        this: Window,
+        conn: Connection,
+        gc: GraphicContext,
+    ) Drawable {
+        return .{ .conn = conn, .id = this.id, .gc = gc };
     }
 
-    pub fn map(this: Window) void {
+    pub fn map(this: Window, conn: Connection) void {
         // TODO: .mapWait variant to handle cookie
-        _ = xzb.map_window(this.conn.ptr, this.id);
+        _ = xzb.map_window(conn.ptr, this.id);
     }
 
-    pub fn unmap(this: Window) void {
+    pub fn unmap(this: Window, conn: Connection) void {
         // TODO: .unmapWait variant to handle cookie
-        _ = xzb.unmap_window(this.conn.ptr, this.id);
+        _ = xzb.unmap_window(conn.ptr, this.id);
     }
 
     pub fn fillValues(buffer: []Value, fields: anytype) Values {

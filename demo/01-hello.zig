@@ -13,7 +13,7 @@ pub fn main() void {
         var values: [4]xzbt.Value = undefined;
         const buffer: []xzbt.Value = &values;
         const font = xzbt.Font.open(x, "*nimbus sans*reg*r-norm*8859-1");
-        defer font.close();
+        defer font.close(x);
 
         const window = xzbt.Window.create(x, .{
             .parent = screen.ptr.root,
@@ -26,7 +26,7 @@ pub fn main() void {
                 },
             }),
         });
-        defer window.destroy();
+        defer window.destroy(x);
 
         const gc = xzbt.GraphicContext.create(x, .{
             .drawable = screen.ptr.root,
@@ -36,16 +36,16 @@ pub fn main() void {
                 .font = font.id,
             }),
         });
-        defer gc.destroy();
+        defer gc.destroy(x);
 
         const atoms = Atoms.init(x);
         const wm_protocols = atoms.WM_PROTOCOLS;
         const wm_delete_window = atoms.WM_DELETE_WINDOW;
         const protocols: [1]xzbt.Atom = .{wm_delete_window};
 
-        window.changeProperty(.replace, wm_protocols, atom, xzbt.Atom, &protocols);
-        window.changeProperty(.replace, wm_name, string, u8, "hello?");
-        window.map();
+        window.changeProperty(x, .replace, wm_protocols, atom, xzbt.Atom, &protocols);
+        window.changeProperty(x, .replace, wm_name, string, u8, "hello?");
+        window.map(x);
         x.flush();
 
         loop: while (true) {
@@ -54,7 +54,7 @@ pub fn main() void {
 
             switch (event) {
                 .expose => {
-                    window.drawable().imageText8(gc, 5, 50, "zigga what?");
+                    window.drawable(x, gc).imageText8(5, 50, "zigga what?");
                     x.flush();
                 },
                 .key_press => |e| {
