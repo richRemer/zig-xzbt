@@ -10,8 +10,7 @@ pub fn main() void {
 
     if (x.getScreen(x.default_screen)) |screen| {
         var values: [4]xzbt.Value = undefined;
-        const buffer = slice(xzbt.Value, @ptrCast(&values), values.len);
-
+        const buffer: []xzbt.Value = &values;
         const font = xzbt.Font.open(x, "*nimbus sans*reg*r-norm*8859-1");
         defer font.close();
 
@@ -58,13 +57,4 @@ pub fn main() void {
             }
         }
     }
-}
-
-fn slice(comptime T: type, ptr: [*]T, len: usize) []T {
-    var result: []T = undefined;
-
-    result.len = len;
-    result.ptr = @ptrCast(ptr);
-
-    return result;
 }

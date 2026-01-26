@@ -44,7 +44,7 @@ pub const Connection = struct {
     }
 
     pub fn flush(this: Connection) void {
-        if (xzb.flush(this.ptr) != .ok) {
+        if (xzb.flush(this.ptr).failure()) {
             @panic("could not flush connection to X server");
         }
     }
