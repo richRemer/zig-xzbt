@@ -5,14 +5,17 @@ pub const xzb = @import("xzb");
 pub const xatom = xzb.xatom;
 pub const Atom = xzb.atom_t;
 pub const Color = u32;
+pub const Cookie = c_uint;
 pub const Coord = u16;
 pub const ErrorCode = xzb.ErrorCode;
 pub const EventCode = xzb.EventCode;
 pub const EventMask = xzb.EventMask;
 pub const Id = xzb.id_t;
+pub const Keycode = xzb.keycode_t;
 pub const Offset = i16;
 pub const PropMode = xzb.PropMode;
 pub const Size = u16;
+pub const StackMode = xzb.StackMode;
 pub const Timestamp = xzb.timestamp_t;
 pub const Value = u32;
 
@@ -23,6 +26,11 @@ pub const BackingStore = enum(Value) {
     not_useful = 0,
     when_mapped = 1,
     always = 2,
+};
+
+pub const ColormapState = enum(u8) {
+    uninstalled = 0,
+    installed = 1,
 };
 
 pub const Connection = struct {
@@ -77,6 +85,25 @@ pub const Connection = struct {
     pub fn getSetup(this: Connection) Setup {
         return .{ .ptr = xzb.get_setup(this.ptr) };
     }
+
+    pub fn internAtom(
+        this: Connection,
+        exists: bool,
+        name: []const u8,
+    ) Cookie {
+        return @bitCast(xzb.intern_atom(this.ptr, exists, name));
+    }
+
+    pub fn internAtomReply(
+        this: Connection,
+        cookie: Cookie,
+    ) Atom {
+        if (xzb.intern_atom_reply(this.ptr, @bitCast(cookie))) |reply| {
+            return reply.atom;
+        } else {
+            return 0;
+        }
+    }
 };
 
 pub const Drawable = struct {
@@ -129,35 +156,100 @@ pub const Event = union(EventCode) {
     leave_notify: *const Pointer,
     focus_in: *const Focus,
     focus_out: *const Focus,
-    keymap_notify: *const KeyMap,
+    keymap_notify: *const KeyMapNotify,
     expose: *const Expose,
     graphics_exposure: *const GraphicsExposure,
     no_exposure: *const NoExposure,
-    visibility_notify: *const Visibility,
-    create_notify: *const Create,
-    destroy_notify: *const Destroy,
-    unmap_notify: *const Unmap,
-    map_notify: *const Map,
+    visibility_notify: *const VisibilityNotify,
+    create_notify: *const CreateNotify,
+    destroy_notify: *const DestroyNotify,
+    unmap_notify: *const UnmapNotify,
+    map_notify: *const MapNotify,
     map_request: *const MapRequest,
+    reparent_notify: *const ReparentNotify,
+    configure_notify: *const ConfigureNotify,
+    configure_request: *const ConfigureRequest,
+    gravity_notify: *const GravityNotify,
+    resize_request: *const ResizeRequest,
+    circulate_notify: *const Circulate,
+    circulate_request: *const Circulate,
+    property_notify: *const PropertyNotify,
+    selection_clear: *const SelectionClear,
+    selection_request: *const SelectionRequest,
+    selection_notify: *const SelectionNotify,
+    colormap_notify: *const ColormapNotify,
+    client_message: *const ClientMessage,
+    mapping_notify: *const MappingNotify,
+    ge_generic: *const GEGeneric,
 
-    // TODO: continue fleshing out event types
-    reparent_notify: *const Generic,
-    configure_notify: *const Generic,
-    configure_request: *const Generic,
-    gravity_notify: *const Generic,
-    resize_request: *const Generic,
-    circulate_notify: *const Generic,
-    circulate_request: *const Generic,
-    property_notify: *const Generic,
-    selection_clear: *const Generic,
-    selection_request: *const Generic,
-    selection_notify: *const Generic,
-    colormap_notify: *const Generic,
-    client_message: *const Generic,
-    mapping_notify: *const Generic,
-    ge_generic: *const Generic,
+    pub const Circulate = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        event: Id,
+        window: Id,
+        reserved: [4]u8 = [_]u8{0} ** 4,
+        place: Place,
+        padding: [15]u8 = [_]u8{0} ** 15,
+    };
 
-    pub const Create = extern struct {
+    pub const ClientMessage = extern struct {
+        event_code: EventCode,
+        format: u8,
+        seq: u16,
+        window: Id,
+        type: Id,
+        data: extern union {
+            data8: [20]u8,
+            data16: [10]u16,
+            data32: [5]u32,
+        },
+    };
+
+    pub const ColormapNotify = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        window: Id,
+        colormap: Id,
+        new: Flag,
+        state: ColormapState,
+        padding: [18]u8 = [_]u8{0} ** 18,
+    };
+
+    pub const ConfigureNotify = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        event: Id,
+        window: Id,
+        above_sibling: Id,
+        x: Offset,
+        y: Offset,
+        width: Size,
+        height: Size,
+        border_width: Size,
+        override_redirect: Flag,
+        padding: [5]u8 = [_]u8{0} ** 5,
+    };
+
+    pub const ConfigureRequest = extern struct {
+        event_code: EventCode,
+        stack_mode: StackMode,
+        seq: u16,
+        parent: Id,
+        window: Id,
+        sibling: Id,
+        x: Offset,
+        y: Offset,
+        width: Size,
+        height: Size,
+        border_width: Size,
+        value_mask: u16,
+        padding: [4]u8 = [_]u8{0} ** 4,
+    };
+
+    pub const CreateNotify = extern struct {
         event_code: EventCode,
         data: u8,
         seq: u16,
@@ -172,7 +264,7 @@ pub const Event = union(EventCode) {
         padding: [9]u8 = [_]u8{0} ** 9,
     };
 
-    pub const Destroy = extern struct {
+    pub const DestroyNotify = extern struct {
         event_code: EventCode,
         data: u8,
         seq: u16,
@@ -218,6 +310,27 @@ pub const Event = union(EventCode) {
         padding: [11]u8 = [_]u8{0} ** 11,
     };
 
+    pub const GravityNotify = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        event: Id,
+        window: Id,
+        x: Offset,
+        y: Offset,
+        padding: [16]u8 = [_]u8{0} ** 16,
+    };
+
+    pub const GEGeneric = extern struct {
+        event_code: EventCode,
+        extension: u8,
+        seq: u16,
+        length: u32,
+        event_type: u16,
+        padding: [22]u8 = [_]u8{0} ** 22,
+        full_seq: u32,
+    };
+
     pub const Generic = extern struct {
         event_code: EventCode,
         data: u8,
@@ -242,21 +355,38 @@ pub const Event = union(EventCode) {
         padding: u8 = 0,
     };
 
-    pub const KeyMap = extern struct {
+    pub const KeyMapNotify = extern struct {
         event_code: EventCode,
         keys: [31]u8 = [_]u8{0} ** 31,
     };
 
-    pub const Map = extern struct {
+    pub const MapNotify = extern struct {
         event_code: EventCode,
-        // TODO: finish struct
-        padding: [31]u8 = [_]u8{0} ** 31,
+        data: u8,
+        seq: u16,
+        event: Id,
+        window: Id,
+        override_redirect: Flag,
+        padding: [19]u8 = [_]u8{0} ** 19,
     };
 
     pub const MapRequest = extern struct {
         event_code: EventCode,
-        // TODO: finish struct
-        padding: [31]u8 = [_]u8{0} ** 31,
+        data: u8,
+        seq: u16,
+        parent: Id,
+        window: Id,
+        padding: [20]u8 = [_]u8{0} ** 20,
+    };
+
+    pub const MappingNotify = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        request: Mapping,
+        first_keycode: Keycode,
+        count: u8,
+        padding: [25]u8 = [_]u8{0} ** 25,
     };
 
     pub const NoExposure = extern struct {
@@ -286,13 +416,86 @@ pub const Event = union(EventCode) {
         mode: GrabMode, // TODO: other structs, but reversed in this one
     };
 
-    pub const Unmap = extern struct {
+    pub const PropertyNotify = extern struct {
         event_code: EventCode,
-        // TODO: finish struct
-        padding: [31]u8 = [_]u8{0} ** 31,
+        data: u8,
+        seq: u16,
+        window: Id,
+        atom: Atom,
+        time: Timestamp,
+        state: PropertyState,
+        padding: [15]u8 = [_]u8{0} ** 15,
     };
 
-    pub const Visibility = extern struct {
+    pub const ReparentNotify = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        event: Id,
+        window: Id,
+        parent: Id,
+        x: Offset,
+        y: Offset,
+        override_redirect: Flag,
+        padding: [11]u8 = [_]u8{0} ** 11,
+    };
+
+    pub const ResizeRequest = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        window: Id,
+        width: Size,
+        height: Size,
+        padding: [20]u8 = [_]u8{0} ** 20,
+    };
+
+    pub const SelectionClear = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        time: Timestamp,
+        owner: Id,
+        selection: Atom,
+        padding: [16]u8 = [_]u8{0} ** 16,
+    };
+
+    pub const SelectionNotify = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        time: Timestamp,
+        requestor: Id,
+        selection: Atom,
+        target: Atom,
+        property: Atom,
+        padding: [8]u8 = [_]u8{0} ** 8,
+    };
+
+    pub const SelectionRequest = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        time: Timestamp,
+        owner: Id,
+        requestor: Id,
+        selection: Atom,
+        target: Atom,
+        property: Atom,
+        padding: [4]u8 = [_]u8{0} ** 4,
+    };
+
+    pub const UnmapNotify = extern struct {
+        event_code: EventCode,
+        data: u8,
+        seq: u16,
+        event: Id,
+        window: Id,
+        from_configure: Flag,
+        padding: [19]u8 = [_]u8{0} ** 19,
+    };
+
+    pub const VisibilityNotify = extern struct {
         event_code: EventCode,
         data: u8,
         seq: u16,
@@ -345,7 +548,10 @@ pub const Event = union(EventCode) {
     pub fn wait(conn: Connection) ?Event {
         // TODO: verify how/when this might be null
         if (xzb.wait_for_event(conn.ptr)) |e| {
-            const event_code: EventCode = @enumFromInt(e.response_type);
+            // TODO: gracefully fail on invalid event code
+            // TODO: response_type should be u7, with client send bit as u1
+            const int_code: u8 = e.response_type & ~@as(u8, 0x80);
+            const event_code: EventCode = @enumFromInt(int_code);
 
             return switch (event_code) {
                 .@"error", .reply => @panic("unexpected non-event"),
@@ -368,8 +574,6 @@ pub const Event = union(EventCode) {
                 .unmap_notify => Event{ .unmap_notify = @ptrCast(e) },
                 .map_notify => Event{ .map_notify = @ptrCast(e) },
                 .map_request => Event{ .map_request = @ptrCast(e) },
-
-                // TODO: advance this comment to note where development is at
                 .reparent_notify => Event{ .reparent_notify = @ptrCast(e) },
                 .configure_notify => Event{ .configure_notify = @ptrCast(e) },
                 .configure_request => Event{ .configure_request = @ptrCast(e) },
@@ -535,6 +739,22 @@ pub const KeyButtonState = packed struct(u16) {
     button_4: bool = false,
     button_5: bool = false,
     reserved: u3 = 0,
+};
+
+pub const Mapping = enum(u8) {
+    modifier = 0,
+    keyboard = 1,
+    pointer = 2,
+};
+
+pub const Place = enum(u8) {
+    on_top = 0,
+    on_bottom = 1,
+};
+
+pub const PropertyState = enum(u8) {
+    new_value = 0,
+    delete = 1,
 };
 
 pub const Rectangle = extern struct {

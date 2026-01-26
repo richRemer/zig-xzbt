@@ -2,6 +2,7 @@ const std = @import("std");
 const xzbt = @import("xzbt");
 const xatom = xzbt.xatom;
 const wm_name = xatom.property.wm_name;
+const atom = xatom.type.atom;
 const string = xatom.type.string;
 
 pub fn main() void {
@@ -37,6 +38,12 @@ pub fn main() void {
         });
         defer gc.destroy();
 
+        const atoms = Atoms.init(x);
+        const wm_protocols = atoms.WM_PROTOCOLS;
+        const wm_delete_window = atoms.WM_DELETE_WINDOW;
+        const protocols: [1]xzbt.Atom = .{wm_delete_window};
+
+        window.changeProperty(.replace, wm_protocols, atom, xzbt.Atom, &protocols);
         window.changeProperty(.replace, wm_name, string, u8, "hello?");
         window.map();
         x.flush();
@@ -51,10 +58,35 @@ pub fn main() void {
                     x.flush();
                 },
                 .key_press => |e| {
-                    if (e.detail == 9) break :loop; // ESCAPE key
+                    if (e.state.control and e.detail == 25) break :loop; // ^W
+                },
+                .client_message => |e| {
+                    if (e.data.data32[0] == atoms.WM_DELETE_WINDOW) break :loop;
                 },
                 else => {},
             }
         }
     }
 }
+
+const Atoms = struct {
+    WM_PROTOCOLS: xzbt.Atom,
+    WM_DELETE_WINDOW: xzbt.Atom,
+
+    pub fn init(conn: xzbt.Connection) Atoms {
+        const field_names = comptime std.meta.fieldNames(Atoms);
+
+        var atoms: Atoms = undefined;
+        var cookies: [field_names.len]xzbt.Cookie = undefined;
+
+        inline for (field_names, 0..) |field_name, i| {
+            cookies[i] = conn.internAtom(true, field_name);
+        }
+
+        inline for (field_names, 0..) |field_name, i| {
+            @field(atoms, field_name) = conn.internAtomReply(cookies[i]);
+        }
+
+        return atoms;
+    }
+};
