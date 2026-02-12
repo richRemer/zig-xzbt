@@ -504,6 +504,51 @@ pub const Event = union(EventCode) {
         padding: [23]u8 = [_]u8{0} ** 23,
     };
 
+    pub fn fromX11Event(evt: *xzb.generic_event_t) Event {
+        // TODO: gracefully fail on invalid event code
+        // TODO: response_type should be u7, with client send bit as u1
+        const int_code: u8 = evt.response_type & ~@as(u8, 0x80);
+        const event_code: EventCode = @enumFromInt(int_code);
+
+        return switch (event_code) {
+            .@"error", .reply => @panic("unexpected non-event"),
+            .key_press => Event{ .key_press = @ptrCast(evt) },
+            .key_release => Event{ .key_release = @ptrCast(evt) },
+            .button_press => Event{ .button_press = @ptrCast(evt) },
+            .button_release => Event{ .button_release = @ptrCast(evt) },
+            .motion_notify => Event{ .motion_notify = @ptrCast(evt) },
+            .enter_notify => Event{ .enter_notify = @ptrCast(evt) },
+            .leave_notify => Event{ .leave_notify = @ptrCast(evt) },
+            .focus_in => Event{ .focus_in = @ptrCast(evt) },
+            .focus_out => Event{ .focus_out = @ptrCast(evt) },
+            .keymap_notify => Event{ .keymap_notify = @ptrCast(evt) },
+            .expose => Event{ .expose = @ptrCast(evt) },
+            .graphics_exposure => Event{ .graphics_exposure = @ptrCast(evt) },
+            .no_exposure => Event{ .no_exposure = @ptrCast(evt) },
+            .visibility_notify => Event{ .visibility_notify = @ptrCast(evt) },
+            .create_notify => Event{ .create_notify = @ptrCast(evt) },
+            .destroy_notify => Event{ .destroy_notify = @ptrCast(evt) },
+            .unmap_notify => Event{ .unmap_notify = @ptrCast(evt) },
+            .map_notify => Event{ .map_notify = @ptrCast(evt) },
+            .map_request => Event{ .map_request = @ptrCast(evt) },
+            .reparent_notify => Event{ .reparent_notify = @ptrCast(evt) },
+            .configure_notify => Event{ .configure_notify = @ptrCast(evt) },
+            .configure_request => Event{ .configure_request = @ptrCast(evt) },
+            .gravity_notify => Event{ .gravity_notify = @ptrCast(evt) },
+            .resize_request => Event{ .resize_request = @ptrCast(evt) },
+            .circulate_notify => Event{ .circulate_notify = @ptrCast(evt) },
+            .circulate_request => Event{ .circulate_request = @ptrCast(evt) },
+            .property_notify => Event{ .property_notify = @ptrCast(evt) },
+            .selection_clear => Event{ .selection_clear = @ptrCast(evt) },
+            .selection_request => Event{ .selection_request = @ptrCast(evt) },
+            .selection_notify => Event{ .selection_notify = @ptrCast(evt) },
+            .colormap_notify => Event{ .colormap_notify = @ptrCast(evt) },
+            .client_message => Event{ .client_message = @ptrCast(evt) },
+            .mapping_notify => Event{ .mapping_notify = @ptrCast(evt) },
+            .ge_generic => Event{ .ge_generic = @ptrCast(evt) },
+        };
+    }
+
     pub fn free(this: Event) void {
         switch (this) {
             .@"error" => |ptr| std.c.free(@ptrCast(@constCast(ptr))),
@@ -545,51 +590,18 @@ pub const Event = union(EventCode) {
         }
     }
 
-    pub fn wait(conn: Connection) ?Event {
-        // TODO: verify how/when this might be null
-        if (xzb.wait_for_event(conn.ptr)) |e| {
-            // TODO: gracefully fail on invalid event code
-            // TODO: response_type should be u7, with client send bit as u1
-            const int_code: u8 = e.response_type & ~@as(u8, 0x80);
-            const event_code: EventCode = @enumFromInt(int_code);
+    pub fn poll(conn: Connection) ?Event {
+        if (xzb.poll_for_event(conn.ptr)) |evt| {
+            return Event.fromX11Event(evt);
+        } else {
+            return null;
+        }
+    }
 
-            return switch (event_code) {
-                .@"error", .reply => @panic("unexpected non-event"),
-                .key_press => Event{ .key_press = @ptrCast(e) },
-                .key_release => Event{ .key_release = @ptrCast(e) },
-                .button_press => Event{ .button_press = @ptrCast(e) },
-                .button_release => Event{ .button_release = @ptrCast(e) },
-                .motion_notify => Event{ .motion_notify = @ptrCast(e) },
-                .enter_notify => Event{ .enter_notify = @ptrCast(e) },
-                .leave_notify => Event{ .leave_notify = @ptrCast(e) },
-                .focus_in => Event{ .focus_in = @ptrCast(e) },
-                .focus_out => Event{ .focus_out = @ptrCast(e) },
-                .keymap_notify => Event{ .keymap_notify = @ptrCast(e) },
-                .expose => Event{ .expose = @ptrCast(e) },
-                .graphics_exposure => Event{ .graphics_exposure = @ptrCast(e) },
-                .no_exposure => Event{ .no_exposure = @ptrCast(e) },
-                .visibility_notify => Event{ .visibility_notify = @ptrCast(e) },
-                .create_notify => Event{ .create_notify = @ptrCast(e) },
-                .destroy_notify => Event{ .destroy_notify = @ptrCast(e) },
-                .unmap_notify => Event{ .unmap_notify = @ptrCast(e) },
-                .map_notify => Event{ .map_notify = @ptrCast(e) },
-                .map_request => Event{ .map_request = @ptrCast(e) },
-                .reparent_notify => Event{ .reparent_notify = @ptrCast(e) },
-                .configure_notify => Event{ .configure_notify = @ptrCast(e) },
-                .configure_request => Event{ .configure_request = @ptrCast(e) },
-                .gravity_notify => Event{ .gravity_notify = @ptrCast(e) },
-                .resize_request => Event{ .resize_request = @ptrCast(e) },
-                .circulate_notify => Event{ .circulate_notify = @ptrCast(e) },
-                .circulate_request => Event{ .circulate_request = @ptrCast(e) },
-                .property_notify => Event{ .property_notify = @ptrCast(e) },
-                .selection_clear => Event{ .selection_clear = @ptrCast(e) },
-                .selection_request => Event{ .selection_request = @ptrCast(e) },
-                .selection_notify => Event{ .selection_notify = @ptrCast(e) },
-                .colormap_notify => Event{ .colormap_notify = @ptrCast(e) },
-                .client_message => Event{ .client_message = @ptrCast(e) },
-                .mapping_notify => Event{ .mapping_notify = @ptrCast(e) },
-                .ge_generic => Event{ .ge_generic = @ptrCast(e) },
-            };
+    pub fn wait(conn: Connection) ?Event {
+        // TODO: handle null, which indicates I/O error between client/server
+        if (xzb.wait_for_event(conn.ptr)) |evt| {
+            return Event.fromX11Event(evt);
         } else {
             return null;
         }
